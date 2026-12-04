@@ -9,19 +9,19 @@ COPY tests/ ./tests/
 
 # Verify unit, invariant, and adversarial suites during container build
 RUN CGO_ENABLED=0 GOOS=linux go test ./tests/...
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/sentinel ./src/cmd/sentinel
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/verivox ./src/cmd/verivox
 
 FROM alpine:3.21
 
 WORKDIR /app
-RUN addgroup -S sentinel && adduser -S sentinel -G sentinel
-COPY --from=builder /out/sentinel /app/sentinel
+RUN addgroup -S verivox && adduser -S verivox -G verivox
+COPY --from=builder /out/verivox /app/verivox
 COPY --from=builder /app/configs /app/configs
 COPY data/ /app/data/
-RUN mkdir -p /app/artifacts && chown -R sentinel:sentinel /app
+RUN mkdir -p /app/artifacts && chown -R verivox:verivox /app
 
-USER sentinel
+USER verivox
 EXPOSE 8080
 
-ENTRYPOINT ["/app/sentinel"]
+ENTRYPOINT ["/app/verivox"]
 CMD ["--calls", "100000", "--policy", "/app/configs/default_policy.json", "--out-dir", "/app/artifacts"]

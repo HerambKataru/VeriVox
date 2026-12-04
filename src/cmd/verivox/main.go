@@ -125,7 +125,7 @@ func writeOutputs(outDir string, report pipeline.BatchReport) error {
 func printPrettyReport(r pipeline.BatchReport, outDir string) {
 	passed := r.VerdictCounts[types.VerdictAllow]
 	fmt.Println("================================================================================")
-	fmt.Printf("  YUBI VOICE CALL SAFETY SUMMARY (%s v%s)\n", r.PolicyID, r.PolicyVersion)
+	fmt.Printf("  VERIVOX — VOICE CALL SAFETY SUMMARY (%s v%s)\n", r.PolicyID, r.PolicyVersion)
 	fmt.Println("================================================================================")
 	fmt.Printf("  Calls Checked      : %d  (%d conversation turns | %d duplicates skipped)\n", r.TotalCalls, r.TotalTurns, r.DuplicateCallsSkipped)
 	fmt.Printf("  Safe Calls Passed  : %d / %d (%.2f%%)\n", passed, r.TotalCalls, float64(passed)/float64(r.TotalCalls)*100)

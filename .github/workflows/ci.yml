@@ -27,7 +27,7 @@ jobs:
       - name: Build and run 100k-call safety audit
         run: |
           make build
-          ./bin/sentinel --calls 100000 --policy configs/default_policy.json --out-dir artifacts
+          ./bin/verivox --calls 100000 --policy configs/default_policy.json --out-dir artifacts
 
       - name: Audit Hugging Face CrestBank 100-call dataset sample
         run: make test-hf

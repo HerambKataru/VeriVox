@@ -1,8 +1,8 @@
-**Submission Header:** Problem 4 – AI Voice Agent Safety & Invariant Verification
-**Candidate Name:** Heramb Kataru
-**Institution & Roll Identifier:** VIT Bhopal | [College Roll Number]
-**GitHub Repository Link:** [Public GitHub Repository URL]
-**Target Commit Hash:** [Exact Commit SHA — run `git rev-parse HEAD`]
+**Submission Header:** Problem 4 – AI Voice Agent Safety & Invariant Verification (VeriVox)
+**Candidate Name:** Kataru Saiheramb Sreedhar
+**Institution & Roll Identifier:** VIT Bhopal | 23BCY10225
+**GitHub Repository Link:** https://github.com/HerambKataru/ai-voicesafety
+**Target Commit Hash:** Frozen `main` HEAD (`git rev-parse HEAD`)
 
 ## 1. Problem Definition
 Autonomous voice agents handling 100,000 daily calls (~670k–1.2M turns/day) across bond advisory, lending, and EMI collections face regulatory, financial, and security risks: premature advice before AI/recording disclosure, unauthenticated account disclosures, DND persistence, EMI/YTM hallucinations, Aadhaar/PAN/card leakage, cross-tenant bleed, and caller prompt injections. Static keyword filters fail against homoglyphs, leetspeak, split-turn payloads, and paraphrasing. We need a deterministic, policy-driven, sub-millisecond verification engine with formal invariants and continuous drift detection.

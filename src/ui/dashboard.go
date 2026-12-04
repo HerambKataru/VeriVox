@@ -77,7 +77,7 @@ func RenderDashboardHTML(r pipeline.BatchReport, liveAPI bool) string {
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Yubi Voice Call Safety &amp; Compliance Console</title>
+<title>VeriVox &mdash; Voice Call Safety &amp; Compliance Console</title>
 <style>
   :root {
     --bg: #f4f6f9;
@@ -267,7 +267,7 @@ func RenderDashboardHTML(r pipeline.BatchReport, liveAPI bool) string {
 <body>
   <div class="topbar">
     <div class="brand">
-      <h1>Yubi Voice Call Safety &amp; Compliance Console</h1>
+      <h1>VeriVox &mdash; Voice Call Safety &amp; Compliance Console</h1>
       <span id="headerSub">Policy: __POLICY_ID__</span>
     </div>
     <div id="headerLedgerBadge"></div>
@@ -437,7 +437,7 @@ func RenderDashboardHTML(r pipeline.BatchReport, liveAPI bool) string {
               <tr><td><strong>Turn-Level CSV</strong></td><td><code>call_id</code>, <code>speaker</code> (agent/caller), <code>text</code></td></tr>
               <tr><td><strong>Plain Text (.txt)</strong></td><td>Lines starting with <code>Agent:</code> and <code>Client:</code> (separate calls with <code>---</code>)</td></tr>
               <tr><td><strong>Native CallRecord JSONL</strong></td><td>Full <code>{session, turns}</code> objects with term sheets</td></tr>
-              <tr><td><strong>Terminal Command</strong></td><td><code>make test-hf</code> or <code>go run ./src/cmd/sentinel --input file.csv</code></td></tr>
+              <tr><td><strong>Terminal Command</strong></td><td><code>make test-hf</code> or <code>go run ./src/cmd/verivox --input file.csv</code></td></tr>
             </tbody>
           </table>
         </div>

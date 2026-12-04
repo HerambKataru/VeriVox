@@ -1,6 +1,6 @@
-# Yubi Voice Call Safety & Compliance Monitor
+# VeriVox — Voice Agent Safety & Invariant Verification
 
-An automated compliance and safety auditing system built to check **100,000+ daily voice agent calls** (across Corporate Bonds, Personal Loans, and EMI Collections) in seconds.
+An automated compliance and safety auditing system (**VeriVox**) built to check **100,000+ daily voice agent calls** (across Corporate Bonds, Personal Loans, and EMI Collections) in seconds.
 
 ## What It Checks (Plain-English Summary)
 
@@ -42,7 +42,7 @@ make test-hf
 
 #### Option B: Run Any File from the Terminal
 ```bash
-go run ./src/cmd/sentinel --input /path/to/your_file.csv --policy configs/default_policy.json
+go run ./src/cmd/verivox --input /path/to/your_file.csv --policy configs/default_policy.json
 ```
 Supported auto-detected formats:
 - **Hugging Face JSONL / CSV**: `conversation_id`, `conversation_history`, `client_question`, `agent_answer`
@@ -58,5 +58,5 @@ make scale10x    # 1,000,000-call (10x burst) throughput benchmark
 
 ### 5. Run in Docker
 ```bash
-docker build -t yubi-voice-sentinel:latest . && docker run --rm yubi-voice-sentinel:latest
+docker build -t yubi-verivox:latest . && docker run --rm yubi-verivox:latest
 ```
