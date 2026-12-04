@@ -1,7 +1,7 @@
 **Submission Header:** Problem 4 – AI Voice Agent Safety & Invariant Verification (VeriVox)
 **Candidate Name:** Kataru Saiheramb Sreedhar
 **Institution & Roll Identifier:** VIT Bhopal | 23BCY10225
-**GitHub Repository Link:** https://github.com/HerambKataru/ai-voicesafety
+**GitHub Repository Link:** https://github.com/HerambKataru/VeriVox
 **Target Commit Hash:** a2c937985b6db27e5ffee18c81a87953b24723e3
 
 ## 1. Problem Definition
