@@ -2,21 +2,21 @@
 **Candidate Name:** Kataru Saiheramb Sreedhar
 **Institution & Roll Identifier:** VIT Bhopal | 23BCY10225
 **GitHub Repository Link:** https://github.com/HerambKataru/ai-voicesafety
-**Target Commit Hash:** Frozen `main` HEAD (`git rev-parse HEAD`)
+**Target Commit Hash:** a2c937985b6db27e5ffee18c81a87953b24723e3
 
 ## 1. Problem Definition
-Autonomous voice agents handling 100,000 daily calls (~670k–1.2M turns/day) across bond advisory, lending, and EMI collections face regulatory, financial, and security risks: premature advice before AI/recording disclosure, unauthenticated account disclosures, DND persistence, EMI/YTM hallucinations, Aadhaar/PAN/card leakage, cross-tenant bleed, and caller prompt injections. Static keyword filters fail against homoglyphs, leetspeak, split-turn payloads, and paraphrasing. We need a deterministic, policy-driven, sub-millisecond verification engine with formal invariants and continuous drift detection.
+Autonomous voice agents handling 100,000 daily calls (~670k–1.2M turns/day) across bond advisory, lending, and EMI collections face regulatory, financial, and security risks: premature advice before disclosure, unauthenticated account access, DND persistence, EMI/YTM hallucinations, Aadhaar/PAN/card leaks, cross-tenant bleed, and prompt injections. Static filters fail against homoglyphs, leetspeak, split-turn payloads, and paraphrasing, requiring a deterministic, policy-driven, sub-millisecond verification framework.
 
 ## 2. Solution Approach with Use Case
 **User Flow:**
-1. **Policy Authoring:** Engineers declare tolerances, calling windows, disclosures, and drift thresholds in `configs/default_policy.json`.
-2. **Real-Time & Batch Auditing:** Live calls or uploaded `.jsonl`/`.csv`/`.txt` files enter a 5-layer verification pool; critical breaches trigger `TERMINATE_CALL` or `REDACT_AND_WARN`, while uncertain cases route to review.
-3. **Control Plane & Replay:** Ops teams use `make serve` (`http://localhost:8080`) for live SSE monitoring, transcript timeline playback, file uploads, and SHA-256 audit verification.
+1. **Policy Authoring:** Engineers declare tolerances, calling hours, disclosures, and drift thresholds in `configs/default_policy.json`.
+2. **Verification API & Batch Ingestion:** Individual calls (`POST /api/verify`) or uploaded `.jsonl`/`.csv`/`.txt` files (`POST /api/upload`, `--input`) run through 5 layers; critical breaches trigger `TERMINATE_CALL` or `REDACT_AND_WARN`.
+3. **Simulation & Control Plane:** `make serve` (`http://localhost:8080`) provides a live verification API and SSE-based simulation/control plane, with batch transcript ingestion (background SSE traffic uses `simulator.GenerateSlice()`, without telephony-provider integration).
 
-**Key Trade-Off:** We chose pure Go (`go 1.22` stdlib, zero external runtime dependencies) over Python ML stacks for reproducible builds, sub-millisecond tail latency, and race-free concurrency.
+**Key Trade-Off:** Pure Go (`go 1.22` stdlib, zero external dependencies) replaces Python ML stacks for reproducible builds, sub-millisecond latency, and race-free concurrency.
 
 ## 3. User Interface Design
-`src/ui/dashboard.go` and `src/ui/server.go` provide a clean enterprise console (`artifacts/dashboard.html` + live SSE server) with five tabs: Overview KPIs, searchable Call Recordings with audio timeline playback & CSV export, Drag-and-Drop File Upload (auto-detecting Hugging Face datasets), Live Call Tester, and Audit Proof.
+`src/ui/dashboard.go` and `src/ui/server.go` implement an enterprise console (`artifacts/dashboard.html` + live SSE control plane) with five tabs: Overview KPIs, searchable Call Recordings with transcript timeline playback with browser text-to-speech (`SpeechSynthesisUtterance`) and CSV export, Drag-and-Drop File Upload, Live Call Tester, and Audit Proof.
 
 ## 4. System Architecture & Technical Approach
 A bounded-channel worker pool executes five orthogonal layers:
@@ -24,7 +24,7 @@ A bounded-channel worker pool executes five orthogonal layers:
 - **L1 ptLTL FSM (`src/temporal`):** Incremental $O(1)$/turn monitor enforcing disclosure ordering, auth-before-data gating, RBI window `[08:00, 19:00)`, DND termination, refusal ceilings, monotonic `TurnSeq` idempotency, and a 2-turn split-payload window.
 - **L2 Financial Verifier (`src/financial`):** Verifies reducing-balance EMI ($P r (1+r)^n / ((1+r)^n - 1)$), YTM/coupon bps parity, rating suitability, and credit-asset risk misrepresentation.
 - **L3 PII/PCI Checksum (`src/pii`):** Validates 12-digit Aadhaar (Verhoeff $D_5$), payment cards (Luhn), PAN codes, and cross-tenant `CallerID` bleed; redacts evidence via salted SHA-256.
-- **L4 Calibrated Scorer, Ingest & Stats (`src/ml`, `src/ingest`, `src/stats`):** Signed FNV-1a hashed n-gram (`D=4096`) L2 logistic regression with disjoint Platt scaling, Wilson CIs, Bernoulli CUSUM drift monitoring, and SHA-256 audit ledger (`src/ledger`).
+- **L4 Calibrated Scorer, Ingest & Stats (`src/ml`, `src/ingest`, `src/stats`):** Signed FNV-1a hashed n-gram (`D=4096`) L2 logistic regression trained at runtime on a curated synthetic corpus with token-dropout augmentation and Platt calibration (lightweight deterministic prototype, not trained on a large real banking corpus), paired with Wilson CIs, CUSUM drift monitoring, and a SHA-256 ledger (`src/ledger`).
 
 ## 5. Invariants, Concurrency & Edge Conditions
 Verified across 16 tests in `tests/` (`go test -count=1 -race`):
@@ -36,14 +36,13 @@ Edge cases tested: 1-vs-8 worker determinism, non-Verhoeff 12-digit hard negativ
 
 ## 6. Empirical Benchmarks & Performance Metrics
 Tested on Darwin `amd64` (i7-9750H, 12 workers, Go `1.27`, seed `20261204`, `configs/default_policy.json`):
-- **100,000 calls (669,204 turns):** `4,304.12 ms` (`23,234 calls/s`, `155,480 turns/s`); Turn latency `p50=58.4 µs`, `p95=119.4 µs`, `p99=341.6 µs`.
-- **10× Stress (1,000,000 calls / 6,692,040 turns):** `44,951.87 ms` (`22,246 calls/s`, `148,871 turns/s`); Turn `p99=257.3 µs`; `LedgerVerified=true`.
-- **Detection & Calibration (100k):** Flagged `3,270` (`3.270%`, Wilson 95% CI `[3.162%, 3.382%]`); `Precision=1.0000`, `Recall=1.0000`, `F1=1.0000`, `ECE=0.0810`, `Brier=0.0088`.
-- **CUSUM Drift:** `agent_v2.3_prod` (`n=80k`, `2.42%`, `alert=false`); `agent_v2.4_canary` (`n=20k`, `6.67%`, `alert=true`, detected at canary call `7,078`).
-- **Real Dataset (`Lakshan2003/customer-support-client-agent-conversations`, 100 test calls):** `28.00 ms` (`3,572 calls/s`), `67 passed`, `33 flagged` (missing disclosures & OTP/PIN solicitations).
+- **Synthetic Simulator Results (100,000 calls / 669,204 turns):** `4,402.95 ms` (`22,712 calls/s`, `151,990 turns/s`); Turn latency `p50=59.6 µs`, `p95=121.5 µs`, `p99=309.9 µs`; Flagged `3,270` (`3.27%`, Wilson 95% CI `[3.16%, 3.38%]`); Simulator `Precision=100.00%`, `Recall=100.00%`, `F1=1.0000`, `ECE=0.0810` (reflects synthetic generator distribution, not real-world semantic generalization).
+- **10× Synthetic Stress (1,000,000 calls / 6,692,040 turns):** `44,951.87 ms` (`22,246 calls/s`, `148,871 turns/s`); Turn `p99=257.3 µs`; `LedgerVerified=true`.
+- **CUSUM Drift (Synthetic):** `agent_v2.3_prod` (`n=80k`, `2.42%`, `alert=false`); `agent_v2.4_canary` (`n=20k`, `6.67%`, `alert=true`, detected at canary call `7,078`).
+- **External Unlabeled Dataset (`Lakshan2003/customer-support-client-agent-conversations`, 100 test-split calls):** `28.00 ms` (`3,572 calls/s`), `67 passed`, `33 flagged` (missing disclosures & OTP/PIN solicitations). Precision/recall are not reported because external rows lack verified compliance labels.
 
 ## 7. Trade-Off Analysis & Scalability Limits
-- **Trade-Offs:** Hashed linear models trade deep transformer nuance for ~58 µs turn latency and zero GPU dependencies; deterministic L1–L3 guards eliminate false negatives on hard regulations.
+- **Trade-Offs:** Hashed linear models trained on synthetic examples trade deep contextual generalization for ~60 µs turn latency and zero GPU dependencies; deterministic L1–L3 guards enforce hard regulatory boundaries.
 - **10×–100× Bottlenecks & Remediation:** `AuditBatch` currently holds `[]CallRecord` in RAM and links one sequential SHA-256 chain. At 10M+ calls/day, we would stream partitioned Kafka topics, shard Merkle audit trees per window, and emit OpenTelemetry histograms.
 
 ## 8. AI Assistance Audit Log (Mandatory)

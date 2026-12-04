@@ -19,7 +19,7 @@ Every call is checked automatically across five independent safety layers:
 make run
 ```
 This builds the binary, checks 100,000 calls in ~4–5 seconds, and saves:
-- `artifacts/dashboard.html` — Interactive console to browse call recordings, play call timelines, filter issues, and export CSVs.
+- `artifacts/dashboard.html` — Interactive console to browse call recordings, step through transcript timeline playback with browser text-to-speech, filter issues, and export CSVs.
 - `artifacts/audit_report.json` — Full structured summary and metrics.
 
 ### 2. Test on the Real Hugging Face Customer-Support Dataset
@@ -30,7 +30,7 @@ make test-hf
 
 ### 3. How to Upload Your Own Files for Testing
 
-#### Option A: Upload via Browser UI (Easiest)
+#### Option A: Upload via Browser UI (Live Verification API & Simulation Control Plane)
 1. Start the local server:
    ```bash
    make serve
@@ -38,7 +38,7 @@ make test-hf
 2. Open **http://localhost:8080** in your browser.
 3. Click the **Upload File / Dataset** tab.
 4. Drag and drop (or select) any `.jsonl`, `.json`, `.csv`, or `.txt` file—or click **"Load Hugging Face CrestBank Sample (100 Calls)"**.
-5. Once uploaded, click **Inspect Uploaded Call Recordings** to play transcripts, filter issues, and export CSV results.
+5. Once uploaded, click **Inspect Uploaded Call Recordings** to step through transcript timeline playback with browser text-to-speech, filter issues, and export CSV results.
 
 #### Option B: Run Any File from the Terminal
 ```bash
