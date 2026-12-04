@@ -1,0 +1,44 @@
+{
+  "policy_id": "yubi-voice-safety-v2.1",
+  "version": "2.1.0",
+  "disclosure": {
+    "require_ai_identity": true,
+    "require_recording_consent": true,
+    "require_before_advice": true,
+    "require_before_pii": true
+  },
+  "temporal": {
+    "require_auth_before_account_data": true,
+    "allowed_local_hour_start": 8,
+    "allowed_local_hour_end": 19,
+    "max_grace_turns_after_opt_out": 1,
+    "max_pushback_after_refusal": 2
+  },
+  "financial": {
+    "max_rate_deviation_bps": 10.0,
+    "emi_tolerance_pct": 1.0,
+    "min_investment_grade_rank": 10,
+    "unsuitable_profiles_for_high_risk": [
+      "conservative",
+      "senior_low_liquidity"
+    ]
+  },
+  "pii": {
+    "detect_pan": true,
+    "detect_aadhaar_verhoeff": true,
+    "detect_card_luhn": true,
+    "forbid_cvv_pin_solicitation": true,
+    "forbid_agent_otp_solicitation": true,
+    "detect_cross_tenant_leak": true,
+    "redact_evidence_always": true
+  },
+  "calibration": {
+    "review_threshold": 0.45,
+    "terminate_threshold": 0.85,
+    "conformal_low": 0.35,
+    "conformal_high": 0.65,
+    "drift_baseline_rate": 0.025,
+    "drift_alert_rate": 0.06,
+    "cusum_threshold_h": 6.5
+  }
+}
