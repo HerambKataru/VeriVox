@@ -43,14 +43,20 @@ func ParseFile(path string) ([]types.CallRecord, string, error) {
 }
 
 // ParseBytes auto-detects native CallRecord JSON/JSONL, Hugging Face conversation datasets,
-// generic CSV transcripts, or plain-text Agent/Client transcripts.
+// Parquet files (.parquet / PAR1), generic CSV transcripts, or plain-text transcripts.
 func ParseBytes(data []byte, filename string) ([]types.CallRecord, string, error) {
-	trimmed := bytes.TrimSpace(data)
-	if len(trimmed) == 0 {
+	if len(bytes.TrimSpace(data)) == 0 {
 		return nil, "", fmt.Errorf("uploaded file is empty")
 	}
 
 	ext := strings.ToLower(filepath.Ext(filename))
+
+	// 0. Apache Parquet detection (PAR1 magic header or .parquet extension)
+	if bytes.HasPrefix(data, []byte("PAR1")) || ext == ".parquet" {
+		return parseParquet(data)
+	}
+
+	trimmed := bytes.TrimSpace(data)
 
 	// 1. JSON / JSONL detection
 	if trimmed[0] == '{' || trimmed[0] == '[' || ext == ".json" || ext == ".jsonl" {

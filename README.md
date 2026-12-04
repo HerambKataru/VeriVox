@@ -37,14 +37,15 @@ make test-hf
    ```
 2. Open **http://localhost:8080** in your browser.
 3. Click the **Upload File / Dataset** tab.
-4. Drag and drop (or select) any `.jsonl`, `.json`, `.csv`, or `.txt` file—or click **"Load Hugging Face CrestBank Sample (100 Calls)"**.
+4. Drag and drop (or select) any `.parquet`, `.jsonl`, `.json`, `.csv`, or `.txt` file—or click **"Load Hugging Face CrestBank Sample (100 Calls)"**.
 5. Once uploaded, click **Inspect Uploaded Call Recordings** to step through transcript timeline playback with browser text-to-speech, filter issues, and export CSV results.
 
 #### Option B: Run Any File from the Terminal
 ```bash
-go run ./src/cmd/verivox --input /path/to/your_file.csv --policy configs/default_policy.json
+go run ./src/cmd/verivox --input /path/to/your_file.parquet --policy configs/default_policy.json
 ```
 Supported auto-detected formats:
+- **Apache Parquet (`.parquet`)**: Hugging Face conversation shards (`conversation_id`, `conversation_history`, `client_question`, `agent_answer`) or turn-level tables (`call_id`, `speaker`, `text`)
 - **Hugging Face JSONL / CSV**: `conversation_id`, `conversation_history`, `client_question`, `agent_answer`
 - **Turn-Level CSV**: `call_id`, `speaker` (`agent`/`caller`), `text` (optional `turn_seq`)
 - **Plain Text (`.txt`)**: Lines starting with `Agent:` and `Client:` (separate multiple calls with `---`)

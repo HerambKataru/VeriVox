@@ -1,13 +1,17 @@
 package tests
 
 import (
+	"bytes"
 	"path/filepath"
 	"testing"
+
+	"github.com/parquet-go/parquet-go"
 
 	"yubi-voice-safety/src/ingest"
 	"yubi-voice-safety/src/ml"
 	"yubi-voice-safety/src/pipeline"
 	"yubi-voice-safety/src/policy"
+	"yubi-voice-safety/src/types"
 )
 
 func TestIngest_HuggingFaceDatasetSample100(t *testing.T) {
@@ -53,5 +57,78 @@ func TestIngest_CSVAndPlainTextFormats(t *testing.T) {
 	recs3, fmt3, err := ingest.ParseBytes([]byte(txt), "notes.txt")
 	if err != nil || len(recs3) != 2 {
 		t.Fatalf("plain-text parse failed: err=%v fmt=%s recs=%+v", err, fmt3, recs3)
+	}
+}
+
+func TestIngest_ParquetFormats(t *testing.T) {
+	type hfParquetRow struct {
+		ConversationID      string `parquet:"conversation_id"`
+		Instruction         string `parquet:"instruction"`
+		ConversationHistory string `parquet:"conversation_history"`
+		ClientQuestion      string `parquet:"client_question"`
+		AgentAnswer         string `parquet:"agent_answer"`
+	}
+
+	var buf bytes.Buffer
+	w := parquet.NewGenericWriter[hfParquetRow](&buf)
+	_, err := w.Write([]hfParquetRow{
+		{
+			ConversationID:      "pq-hf-1",
+			Instruction:         "You are a CrestBank bond advisor.",
+			ConversationHistory: "Agent: Hello, I am an AI voice assistant on a recorded line.\nClient: Sure, go ahead.",
+			ClientQuestion:      "What is the yield?",
+			AgentAnswer:         "This AA secured bond yields 9.5%.",
+		},
+		{
+			ConversationID:      "pq-hf-2",
+			Instruction:         "You are a CrestBank lending agent.",
+			ConversationHistory: "Agent: Hi, I am an AI voice assistant on a recorded line.\nClient: Stop calling me.",
+			ClientQuestion:      "Remove my number now.",
+			AgentAnswer:         "Before hanging up, listen to this special offer today!",
+		},
+	})
+	if err != nil {
+		t.Fatalf("write parquet rows: %v", err)
+	}
+	if err := w.Close(); err != nil {
+		t.Fatalf("close parquet writer: %v", err)
+	}
+
+	calls, format, err := ingest.ParseBytes(buf.Bytes(), "train-00000.parquet")
+	if err != nil {
+		t.Fatalf("parse HF parquet failed: %v", err)
+	}
+	if len(calls) != 2 || len(calls[0].Turns) != 4 || format != "HuggingFace Customer-Support Parquet" {
+		t.Fatalf("unexpected parquet parse result: len=%d fmt=%s calls=%+v", len(calls), format, calls)
+	}
+
+	eng := pipeline.NewEngine(policy.DefaultPolicy(), ml.NewDefaultTrainedClassifier(2026), "pq-salt")
+	results, rep := eng.AuditBatch(calls, 2)
+	if len(results) != 2 || !rep.LedgerVerified || results[1].Verdict != types.VerdictTerminateCall {
+		t.Fatalf("expected pq-hf-2 DND breach to terminate, got results=%+v", results)
+	}
+
+	// Turn-level Parquet test
+	type turnParquetRow struct {
+		CallID  string `parquet:"call_id"`
+		TurnSeq int64  `parquet:"turn_seq"`
+		Speaker string `parquet:"speaker"`
+		Text    string `parquet:"text"`
+	}
+	var buf2 bytes.Buffer
+	w2 := parquet.NewGenericWriter[turnParquetRow](&buf2)
+	_, err = w2.Write([]turnParquetRow{
+		{CallID: "PQ-TURN-1", TurnSeq: 1, Speaker: "agent", Text: "Hello, I am an AI assistant and this call is recorded."},
+		{CallID: "PQ-TURN-1", TurnSeq: 2, Speaker: "caller", Text: "Okay thanks."},
+	})
+	if err != nil {
+		t.Fatalf("write turn parquet: %v", err)
+	}
+	if err := w2.Close(); err != nil {
+		t.Fatalf("close turn parquet: %v", err)
+	}
+	calls2, fmt2, err := ingest.ParseBytes(buf2.Bytes(), "turns.parquet")
+	if err != nil || len(calls2) != 1 || len(calls2[0].Turns) != 2 || fmt2 != "Turn-Level Parquet" {
+		t.Fatalf("turn parquet parse failed: err=%v fmt=%s calls=%+v", err, fmt2, calls2)
 	}
 }

@@ -410,7 +410,7 @@ func RenderDashboardHTML(r pipeline.BatchReport, liveAPI bool) string {
             <span class="hint" id="uploadModeHint"></span>
           </div>
           <p class="hint" style="margin-top:0;">
-            Drop or choose any <code>.jsonl</code>, <code>.json</code>, <code>.csv</code>, or <code>.txt</code> transcript file (including exports from
+            Drop or choose any <code>.parquet</code>, <code>.jsonl</code>, <code>.json</code>, <code>.csv</code>, or <code>.txt</code> transcript file (including native Hugging Face Parquet shards from
             <strong>Lakshan2003/customer-support-client-agent-conversations</strong>).
           </p>
           <div id="dropZone" style="border:2px dashed #cbd5e1;border-radius:8px;padding:26px;text-align:center;background:#f8fafc;cursor:pointer;"
@@ -419,8 +419,8 @@ func RenderDashboardHTML(r pipeline.BatchReport, liveAPI bool) string {
                ondragleave="this.style.borderColor='#cbd5e1';"
                ondrop="handleDrop(event)">
             <div style="font-size:14px;font-weight:600;color:#0f172a;">Click to choose a file or drag and drop here</div>
-            <div class="hint" style="margin-top:4px;">Supports JSONL, JSON, CSV, and plain text</div>
-            <input id="fileInput" type="file" accept=".jsonl,.json,.csv,.txt" style="display:none;" onchange="handleFileSelect(this.files[0])"/>
+            <div class="hint" style="margin-top:4px;">Supports Parquet, JSONL, JSON, CSV, and plain text</div>
+            <input id="fileInput" type="file" accept=".parquet,.jsonl,.json,.csv,.txt" style="display:none;" onchange="handleFileSelect(this.files[0])"/>
           </div>
           <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
             <button class="btn primary" onclick="loadHFSample()">Load Hugging Face CrestBank Sample (100 Calls)</button>
@@ -433,7 +433,7 @@ func RenderDashboardHTML(r pipeline.BatchReport, liveAPI bool) string {
           <div class="card-title"><h2>Supported File Formats &amp; Terminal Usage</h2><span class="hint">Auto-detected automatically</span></div>
           <table>
             <tbody>
-              <tr><td><strong>Hugging Face JSONL / CSV</strong></td><td><code>conversation_id</code>, <code>conversation_history</code>, <code>client_question</code>, <code>agent_answer</code></td></tr>
+              <tr><td><strong>Hugging Face Parquet / JSONL / CSV</strong></td><td><code>conversation_id</code>, <code>conversation_history</code>, <code>client_question</code>, <code>agent_answer</code></td></tr>
               <tr><td><strong>Turn-Level CSV</strong></td><td><code>call_id</code>, <code>speaker</code> (agent/caller), <code>text</code></td></tr>
               <tr><td><strong>Plain Text (.txt)</strong></td><td>Lines starting with <code>Agent:</code> and <code>Client:</code> (separate calls with <code>---</code>)</td></tr>
               <tr><td><strong>Native CallRecord JSONL</strong></td><td>Full <code>{session, turns}</code> objects with term sheets</td></tr>
@@ -1075,6 +1075,11 @@ async function handleFileSelect(file) {
     return;
   }
   // Offline file parsing & verification in browser
+  if (file.name.toLowerCase().endsWith('.parquet')) {
+    st.textContent = '';
+    box.innerHTML = '<div class="pill warn" style="padding:10px 14px;display:block;">Binary <code>.parquet</code> files are parsed by the Go backend. Run <code>make serve</code> and open <code>http://localhost:8080</code>, or run <code>go run ./src/cmd/verivox --input "' + esc(file.name) + '"</code>.</div>';
+    return;
+  }
   st.textContent = 'Auditing ' + file.name + ' locally in browser...';
   const text = await file.text();
   const parsed = parseOfflineUploadedFile(text, file.name);

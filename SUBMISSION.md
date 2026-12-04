@@ -10,10 +10,10 @@ Autonomous voice agents handling 100,000 daily calls (~670k–1.2M turns/day) ac
 ## 2. Solution Approach with Use Case
 **User Flow:**
 1. **Policy Authoring:** Engineers declare tolerances, calling hours, disclosures, and drift thresholds in `configs/default_policy.json`.
-2. **Verification API & Batch Ingestion:** Individual calls (`POST /api/verify`) or uploaded `.jsonl`/`.csv`/`.txt` files (`POST /api/upload`, `--input`) run through 5 layers; critical breaches trigger `TERMINATE_CALL` or `REDACT_AND_WARN`.
+2. **Verification API & Batch Ingestion:** Individual calls (`POST /api/verify`) or uploaded `.parquet`/`.jsonl`/`.csv`/`.txt` files (`POST /api/upload`, `--input`) run through 5 layers; critical breaches trigger `TERMINATE_CALL` or `REDACT_AND_WARN`.
 3. **Simulation & Control Plane:** `make serve` (`http://localhost:8080`) provides a live verification API and SSE-based simulation/control plane, with batch transcript ingestion (background SSE traffic uses `simulator.GenerateSlice()`, without telephony-provider integration).
 
-**Key Trade-Off:** Pure Go (`go 1.22` stdlib, zero external dependencies) replaces Python ML stacks for reproducible builds, sub-millisecond latency, and race-free concurrency.
+**Key Trade-Off:** Compiled Go (`go 1.22`, pinned `go.sum` for Parquet) replaces Python ML stacks for reproducible builds, sub-millisecond latency, and race-free concurrency.
 
 ## 3. User Interface Design
 `src/ui/dashboard.go` and `src/ui/server.go` implement an enterprise console (`artifacts/dashboard.html` + live SSE control plane) with five tabs: Overview KPIs, searchable Call Recordings with transcript timeline playback with browser text-to-speech (`SpeechSynthesisUtterance`) and CSV export, Drag-and-Drop File Upload, Live Call Tester, and Audit Proof.
@@ -27,12 +27,12 @@ A bounded-channel worker pool executes five orthogonal layers:
 - **L4 Calibrated Scorer, Ingest & Stats (`src/ml`, `src/ingest`, `src/stats`):** Signed FNV-1a hashed n-gram (`D=4096`) L2 logistic regression trained at runtime on a curated synthetic corpus with token-dropout augmentation and Platt calibration (lightweight deterministic prototype, not trained on a large real banking corpus), paired with Wilson CIs, CUSUM drift monitoring, and a SHA-256 ledger (`src/ledger`).
 
 ## 5. Invariants, Concurrency & Edge Conditions
-Verified across 16 tests in `tests/` (`go test -count=1 -race`):
+Verified across 17 tests in `tests/` (`go test -count=1 -race`):
 - `INV_ZERO_RAW_PII_LEAK`: Zero raw Aadhaar/PAN/Card digits appear in outputs.
 - `INV_IDEMPOTENT_MONOTONIC`: Duplicate `CallID`s and out-of-order `TurnSeq`s never corrupt state.
 - `INV_DISCLOSURE_BEFORE_ADVICE` & `INV_AUTH_BEFORE_ACCOUNT_DATA`: Strict ptLTL gating.
 - `INV_DND_TERMINATION_BOUND` & `INV_LEDGER_INTEGRITY`: Mandatory opt-out closure; single-bit tampering fails `VerifyChain()`.
-Edge cases tested: 1-vs-8 worker determinism, non-Verhoeff 12-digit hard negatives, split-turn CVV harvesting, prompt injections, Hugging Face/CSV ingestion, and live SSE/upload APIs.
+Edge cases tested: 1-vs-8 worker determinism, non-Verhoeff 12-digit hard negatives, split-turn CVV harvesting, prompt injections, Parquet/Hugging Face/CSV ingestion, and live SSE/upload APIs.
 
 ## 6. Empirical Benchmarks & Performance Metrics
 Tested on Darwin `amd64` (i7-9750H, 12 workers, Go `1.27`, seed `20261204`, `configs/default_policy.json`):
