@@ -2,6 +2,20 @@
 
 An automated compliance and safety auditing system (**VeriVox**) built to check **100,000+ daily voice agent calls** (across Corporate Bonds, Personal Loans, and EMI Collections) in seconds.
 
+## Screenshots
+
+### Live Compliance Console — Overview (`--serve :8080`)
+![VeriVox Live Console Overview](docs/screenshots/console-overview.jpg)
+
+### Call Recordings & Transcript Inspector (with Timeline Playback & TTS)
+![VeriVox Call Recordings & Transcripts](docs/screenshots/console-recordings.jpg)
+
+### Speed & SHA-256 Tamper-Proof Audit Proof
+![VeriVox Speed & Audit Proof](docs/screenshots/console-speed-audit.jpg)
+
+### 100,000-Call CLI Verification Summary
+![VeriVox CLI Summary](docs/screenshots/cli-summary.jpg)
+
 ## What It Checks (Plain-English Summary)
 
 Every call is checked automatically across five independent safety layers:
